@@ -72,7 +72,7 @@ release_notes() {
   fi
   if [[ "$last_release" != "$head" ]]; then
     cog -q changelog "$range" |
-      awk 'NR == 1 && /^## Unreleased/ {next} /^#### / {print ""} NF' || return 1
+      awk 'NR == 1 && /^## Unreleased/ {next} /^#### / {print ""; print; print ""; next} NF' || return 1
   fi
   printf '\n[Full diff](https://github.com/%s/compare/%s...%s)\n' "$repo" "$previous" "$tag"
 }

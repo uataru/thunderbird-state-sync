@@ -5,13 +5,13 @@ Only a confirmed release publishes an XPI and its update manifest.
 
 ## Commands
 
-| Command | Effect |
-| --- | --- |
-| `just release --dry-run` | Preview the version and notes locally. |
-| `just release` | Review the proposed release and confirm publication. |
-| `just release --stable --dry-run` | Preview the first stable release from v0.x. |
-| `just release --stable` | Review and confirm the move to v1.0.0. |
-| `just release --retry` | Retry publication using the annotated tag at HEAD. |
+| Command                           | Effect                                               |
+| --------------------------------- | ---------------------------------------------------- |
+| `just release --dry-run`          | Preview the version and notes locally.               |
+| `just release`                    | Review the proposed release and confirm publication. |
+| `just release --stable --dry-run` | Preview the first stable release from v0.x.          |
+| `just release --stable`           | Review and confirm the move to v1.0.0.               |
+| `just release --retry`            | Retry publication using the annotated tag at HEAD.   |
 
 The same flags work with [release.sh](../release.sh). Press Enter to cancel
 a publication prompt. Both preview commands leave files, tags and remotes
@@ -23,12 +23,12 @@ unchanged.
 version tag. Merge commits are ignored. The largest change determines the
 next [semantic version](https://semver.org/).
 
-| Commit type | From v0.3.0 | From v1.2.3 |
-| --- | --- | --- |
-| Breaking change with `!` or a `BREAKING CHANGE:` footer | v1.0.0 | v2.0.0 |
-| `feat`, `update` | v0.4.0 | v1.3.0 |
-| `fix`, `perf`, `revert` | v0.3.1 | v1.2.4 |
-| Maintenance only, such as `docs`, `build` or `chore` | Wait | Wait |
+| Commit type                                             | From v0.3.0 | From v1.2.3 |
+| ------------------------------------------------------- | ----------- | ----------- |
+| Breaking change with `!` or a `BREAKING CHANGE:` footer | v1.0.0      | v2.0.0      |
+| `feat`, `update`                                        | v0.4.0      | v1.3.0      |
+| `fix`, `perf`, `revert`                                 | v0.3.1      | v1.2.4      |
+| Maintenance only, such as `docs`, `build` or `chore`    | Wait        | Wait        |
 
 The `--stable` option lets maintainers declare v1.0.0 without a breaking
 change. Check multi-device sync and settings migration before committing

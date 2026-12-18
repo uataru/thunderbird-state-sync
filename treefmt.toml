@@ -1,0 +1,36 @@
+excludes = ["dist/*", ".direnv/*", "result", "result-*"]
+
+[formatter.alejandra]
+command = "alejandra"
+includes = ["*.nix"]
+
+[formatter.just]
+command = "just"
+options = ["--fmt", "--justfile"]
+includes = ["Justfile"]
+
+# Match the JSON layout written by jq during a release.
+[formatter.json]
+command = "prettier"
+options = ["--write", "--parser", "json-stringify"]
+includes = ["*.json"]
+
+[formatter.prettier]
+command = "prettier"
+options = ["--write"]
+includes = ["*.css", "*.html", "*.js", "*.cjs", "*.md", "*.yaml", "*.yml"]
+
+[formatter.ruff]
+command = "ruff"
+options = ["format", "--force-exclude"]
+includes = ["*.py", "*.pyi"]
+
+[formatter.shfmt]
+command = "shfmt"
+options = ["-i", "2", "-w"]
+includes = ["*.sh", "*.bash"]
+
+[formatter.taplo]
+command = "taplo"
+options = ["format"]
+includes = ["*.toml"]
