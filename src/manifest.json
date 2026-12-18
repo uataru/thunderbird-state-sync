@@ -1,0 +1,39 @@
+{
+  "manifest_version": 2,
+  "name": "State Sync",
+  "description": "Mark matching copies of a message as read across selected folders and accounts. Enable sync in settings.",
+  "version": "0.0.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "state-sync@uataru.local",
+      "strict_min_version": "162.0",
+      "update_url": "https://github.com/uataru/thunderbird-state-sync/releases/latest/download/updates.json"
+    }
+  },
+  "permissions": [
+    "accountsRead",
+    "messagesRead",
+    "messagesUpdate",
+    "storage"
+  ],
+  "icons": {
+    "32": "icon.svg",
+    "64": "icon.svg"
+  },
+  "background": {
+    "scripts": [
+      "core.js",
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_title": "State Sync settings",
+    "default_icon": "icon.svg",
+    "default_popup": "settings.html"
+  },
+  "options_ui": {
+    "page": "settings.html",
+    "open_in_tab": true
+  },
+  "homepage_url": "https://github.com/uataru/thunderbird-state-sync"
+}

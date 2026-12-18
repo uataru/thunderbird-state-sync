@@ -1,0 +1,16 @@
+autocomplete = true
+
+commit_types = [
+  { name = "feat", description = "Add a feature (MINOR)" },
+  { name = "fix", description = "Fix a bug (PATCH)" },
+  { name = "update", description = "Refresh dependencies (MINOR)" },
+  { name = "perf", description = "Improve performance (PATCH)" },
+  { name = "revert", description = "Revert a change (PATCH)" },
+  { name = "docs", description = "Edit documentation" },
+  { name = "style", description = "Adjust code formatting" },
+  { name = "refactor", description = "Restructure code without changing behavior" },
+  { name = "test", description = "Add or correct tests" },
+  { name = "build", description = "Change the build process" },
+  { name = "ci", description = "Change continuous integration" },
+  { name = "chore", description = "Perform routine maintenance" },
+]

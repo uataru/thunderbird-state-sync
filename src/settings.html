@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>State Sync settings</title>
+    <link rel="stylesheet" href="settings.css" />
+    <script defer src="core.js"></script>
+    <script defer src="settings.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icon.svg" width="28" height="28" alt="" />
+        <h1>State Sync</h1>
+        <small id="version"></small>
+      </header>
+      <section>
+        <label class="row"
+          ><strong>Sync read status</strong
+          ><input id="enabled" type="checkbox" role="switch" disabled
+        /></label>
+        <p>
+          When you open a message, all matching copies become read as soon as
+          Thunderbird marks it as read. Reopening a read message works too.
+          Marking a message as unread leaves other copies unchanged.
+        </p>
+      </section>
+      <section>
+        <h2>Account scope</h2>
+        <p>
+          Choose <b>Group</b> to link accounts, <b>This account only</b> to sync
+          between its folders, or <b>Off</b> to exclude it. IMAP accounts
+          default to <b>This account only</b>.
+        </p>
+        <div id="accounts"></div>
+        <div id="status" role="status"></div>
+      </section>
+      <section>
+        <h2>Current folder</h2>
+        <p id="folder"></p>
+        <div id="counts" role="status">Checking unread count...</div>
+      </section>
+    </main>
+  </body>
+</html>

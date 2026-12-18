@@ -1,0 +1,15 @@
+tag_prefix = "v"
+from_latest_tag = true
+ignore_merge_commits = true
+branch_whitelist = ["main"]
+
+[commit_types]
+update = { changelog_title = "Updates", bump_minor = true }
+perf = { changelog_title = "Performance", bump_patch = true }
+revert = { changelog_title = "Reverts", bump_patch = true }
+
+[changelog]
+template = "remote"
+remote = "github.com"
+repository = "thunderbird-state-sync"
+owner = "uataru"
