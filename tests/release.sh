@@ -4,7 +4,14 @@ set -euo pipefail
 
 src=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
+cleanup() {
+  local result=$?
+  if ((result)) && [[ -e "$tmp/test.log" ]]; then
+    tail -60 "$tmp/test.log" >&2
+  fi
+  rm -rf -- "$tmp"
+}
+trap cleanup EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_ALLOW_PROTOCOL=file
 export test_root="$tmp"
 
@@ -37,7 +44,6 @@ git init -q --bare -b main "$tmp/remote.git"
 git init -q -b main "$tmp/work"
 cd "$tmp/work"
 exec 3>&1
-trap 'result=$?; if ((result)); then tail -60 "$tmp/test.log" >&2; fi; rm -rf -- "$tmp"' EXIT
 exec >"$tmp/test.log" 2>&1
 git config user.name "Release Test"
 git config user.email test@example.invalid
@@ -63,9 +69,17 @@ commit() {
   git commit -q --allow-empty -m "$1"
 }
 
+# Preview and cancellation must leave the checkout and remote untouched.
 preview "No release needed."
 preview "## v1.0.0" --stable
+if bash release.sh --dry-run --retry; then exit 1; fi
+if bash release.sh --retry --stable; then exit 1; fi
 bash release.sh --stable <<<n
+bash release.sh --stable </dev/null
+[[ $(git rev-parse HEAD) == "$(git rev-parse origin/main)" ]]
+[[ $(git tag) == v0.3.0 && ! -e dist && ! -e "$tmp/published" ]]
+
+# Check the largest applicable bump, including breaking markers before 1.0.
 commit "docs: explain startup checks"
 preview "No release needed."
 preview "## v1.0.0" --stable
@@ -77,12 +91,14 @@ commit "feat: add a display setting"
 preview "## v0.4.0"
 commit "refactor(storage)!: change preference keys"
 preview "## v1.0.0"
-git commit --allow-empty -qm "fix: migrate preferences" -m "BREAKING CHANGE: choose scopes again."
+# Replace the marker in this throwaway repo to test the footer independently.
+git commit --amend --allow-empty -qm "fix: migrate preferences" -m "BREAKING CHANGE: choose scopes again."
 preview "## v1.0.0"
 sed -i '/^## Unreleased$/a\\n### Migration\n\nChoose account scopes again.' CHANGELOG.md
 git add CHANGELOG.md
 git commit -qm "docs: add migration notes"
 
+# A build failure must occur before any release commit or tag.
 echo 'exit 1' >check.sh
 git add check.sh
 git commit -qm "test: simulate a failing build"
@@ -92,6 +108,8 @@ if bash release.sh <<<y; then exit 1; fi
 [[ $(git tag) == v0.3.0 && ! -e "$tmp/published" ]]
 git revert --no-commit HEAD
 git commit -qm "test: restore the build"
+
+# A publication failure must leave the original tag available for retry.
 if FAIL_PUBLISH=1 bash release.sh <<<y; then exit 1; fi
 head=$(git rev-parse HEAD)
 tag=$(git rev-parse v1.0.0)
@@ -112,7 +130,7 @@ if bash release.sh --stable --dry-run; then exit 1; fi
 commit "perf: reduce scans"
 if bash release.sh --retry <<<y; then exit 1; fi
 preview "## v1.0.1"
-commit "feat: add account scopes"
+commit "update: refresh dependencies"
 preview "## v1.1.0"
 bash release.sh <<<y
 [[ $(grep -c 'Choose account scopes again' CHANGELOG.md) == 1 ]]

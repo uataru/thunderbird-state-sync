@@ -4,11 +4,11 @@ set positional-arguments
 default:
     @just --list
 
-# Test the extension, build it and exercise releases against a local Git remote
+# Test, build the XPI and rehearse a release locally
 check:
     @./check.sh
     @bash tests/release.sh
 
-# Preview, publish or retry a release
+# Preview with --dry-run, promote with --stable or recover with --retry
 release *args:
     @./release.sh "$@"
