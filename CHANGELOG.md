@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Highlights
+
+State Sync keeps read and unread status in sync across Thunderbird folders and accounts. It matches copies by Message-ID, sender and subject without downloading message bodies.
+
+- **Read once.** When you open a message and Thunderbird marks it as read, State Sync marks the other copies as read too.
+- **Keep unread mail visible.** If any copy is unread during a background check, all matching copies become unread. This can happen even after you read one copy on another device.
+- **Choose which accounts sync.** IMAP accounts sync together by default. You can limit syncing to folders within one account or exclude that account entirely.
+- **Check unread counts.** Open the toolbar popup to compare Thunderbird's unread count for the current folder with a local count.
+
+Requires Thunderbird 162 or later. Upgrading from v0.3.0 preserves your settings and sync behavior.
+
 ## v0.3.0 - 2026-12-18
 
 ### Upgrade notes
