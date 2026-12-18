@@ -8,8 +8,7 @@ if [[ -n $(git status --porcelain) ]]; then
   echo "Commit the release changes before publishing." >&2
   exit 1
 fi
-node tests/sync.test.cjs
-python3 build.py "$tag"
+./check.sh "$tag"
 commit=$(git rev-parse HEAD)
 if [[ $(gh api "repos/$repo/commits/main" --jq .sha) != "$commit" ]]; then
   echo "Publish from the current main commit." >&2

@@ -1,0 +1,31 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check repository language
+        run: |
+          if git grep -nIP '[\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Han}]'; then
+            echo "Keep project text in English."
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
+      - name: Test and build the extension
+        run: ./check.sh
