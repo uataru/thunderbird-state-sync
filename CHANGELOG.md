@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.0.0 - 2026-12-18
+
 ### Highlights
 
 State Sync keeps read and unread status in sync across Thunderbird folders and accounts. It matches copies by Message-ID, sender and subject without downloading message bodies.
@@ -12,6 +14,25 @@ State Sync keeps read and unread status in sync across Thunderbird folders and a
 - **Check unread counts.** Open the toolbar popup to compare Thunderbird's unread count for the current folder with a local count.
 
 Requires Thunderbird 162 or later. Upgrading from v0.3.0 preserves your settings and sync behavior.
+
+### First stable release
+
+State Sync now follows the 1.x compatibility policy.
+
+#### Documentation
+- summarize State Sync features for the first stable release - ([81d44e7](https://github.com/uataru/thunderbird-state-sync/commit/81d44e700d8bb1e316faa771a7ddd4f58de3f816)) - uataru
+
+#### Build system
+- (**release**) automate version selection, changelogs and Thunderbird updates - ([ae6d10f](https://github.com/uataru/thunderbird-state-sync/commit/ae6d10fb8217790646751af8b0caa0ea6f1b63f1)) - uataru
+
+#### Refactoring
+- (**release**) separate planning, packaging and publication - ([cf70676](https://github.com/uataru/thunderbird-state-sync/commit/cf70676d836843f890a020517fe279cbafc796a4)) - uataru
+
+#### Miscellaneous Chores
+- (**release**) use the version tag as the GitHub release title - ([86cf1bd](https://github.com/uataru/thunderbird-state-sync/commit/86cf1bd0db35c1d39d6ae42213446b251f483996)) - uataru
+- organize contributor docs, split sync tests and verify release artifacts in CI - ([5cce7b9](https://github.com/uataru/thunderbird-state-sync/commit/5cce7b9e5c6cf87fde80ba77426041b530c64ecd)) - uataru
+
+[Full diff](https://github.com/uataru/thunderbird-state-sync/compare/v0.3.0...v1.0.0)
 
 ## v0.3.0 - 2026-12-18
 
