@@ -1,7 +1,11 @@
 "use strict";
 
+function loadSettings(api) {
+  return api.storage.local.get({ enabled: true, modes: {} });
+}
+
 // Keep the account key specific to a profile and its primary identity.
-// A replacement account must not silently join an existing group.
+// Do not reuse a previous identity's explicit scope for a replacement account.
 function accountKey(account) {
   return [
     account.type,
@@ -13,7 +17,7 @@ function accountKey(account) {
 function modeFor(account, modes) {
   if (!["imap", "none", "pop3", "ews"].includes(account.type)) return "off";
   return (
-    modes[accountKey(account)] ?? (account.type === "imap" ? "own" : "off")
+    modes[accountKey(account)] ?? (account.type === "imap" ? "group" : "off")
   );
 }
 
@@ -160,6 +164,7 @@ async function unreadCounts(api, folder) {
 
 if (typeof module !== "undefined") {
   module.exports = {
+    loadSettings,
     accountKey,
     modeFor,
     allowedAccounts,

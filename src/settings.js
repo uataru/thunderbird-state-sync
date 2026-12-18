@@ -6,10 +6,7 @@ const enabled = el("enabled");
 const selects = new Map();
 
 async function render() {
-  const { enabled: on, modes } = await browser.storage.local.get({
-    enabled: false,
-    modes: {},
-  });
+  const { enabled: on, modes } = await loadSettings(browser);
   enabled.checked = on === true;
   for (const [account, select] of selects)
     select.value = modeFor(account, modes);

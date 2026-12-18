@@ -5,6 +5,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {
   syncCopies,
+  loadSettings,
+  modeFor,
   accountKey,
   allowedAccounts,
   unreadCounts,
@@ -16,9 +18,8 @@ const accounts = ["school", "outlook", "personal"].map((id) => ({
   name: id,
   identities: [{ email: id + "@example.invalid" }],
 }));
-const group = Object.fromEntries(
-  accounts.slice(0, 2).map((a) => [accountKey(a), "group"]),
-);
+const group = { [accountKey(accounts[2])]: "own" };
+const own = { [accountKey(accounts[0])]: "own" };
 const folder = (accountId, name) => ({
   accountId,
   id: accountId + "/" + name,
@@ -86,9 +87,18 @@ function fixture() {
 }
 const never = () => false;
 
-test("same account by default, linked accounts only by choice, follows pages", async () => {
+test("all IMAP accounts share read state by default, other account types stay out", async () => {
   const { api, writes } = fixture();
-  assert.equal(await syncCopies(api, source, {}, never), 2);
+  assert.equal(await syncCopies(api, source, {}, never), 4);
+  assert.deepEqual(writes, [2, 3, 4, 5]);
+  for (const type of ["none", "pop3", "ews", "rss", "nntp"]) {
+    assert.equal(modeFor({ ...accounts[0], type }, {}), "off");
+  }
+});
+
+test("saved internal-only scope and exclusions take precedence, follows pages", async () => {
+  const { api, writes } = fixture();
+  assert.equal(await syncCopies(api, source, own, never), 2);
   assert.deepEqual(writes, [2, 3]);
   assert.equal(await syncCopies(api, source, group, never), 1);
   assert.deepEqual(writes, [2, 3, 4]);
@@ -115,7 +125,7 @@ test("exclude mismatched headers, external mail, junk, and virtual folders", asy
   ]) {
     const { api, headers, writes } = fixture();
     Object.assign(headers[1], patch);
-    await syncCopies(api, source, {}, never);
+    await syncCopies(api, source, own, never);
     assert.deepEqual(writes, [3]);
   }
 });
@@ -157,7 +167,19 @@ test("count checks report differences without modifying mail", async () => {
   assert.deepEqual(writes, []);
 });
 
-test("off by default, responds to live settings, ignores unrelated updates and background tabs", async () => {
+test("existing opt-outs and account scopes override defaults", async () => {
+  const saved = { enabled: false, modes: group };
+  const api = {
+    storage: {
+      local: { get: async (defaults) => ({ ...defaults, ...saved }) },
+    },
+  };
+  assert.deepEqual(await loadSettings(api), saved);
+  delete saved.enabled;
+  assert.deepEqual(await loadSettings(api), { enabled: true, modes: group });
+});
+
+test("on by default, responds to live settings, ignores unrelated updates and background tabs", async () => {
   let prefs = {},
     timer,
     searches = 0;
@@ -187,6 +209,7 @@ test("off by default, responds to live settings, ignores unrelated updates and b
     fs.readFileSync(path.join(__dirname, "../src/background.js"), "utf8"),
     {
       browser,
+      loadSettings,
       setTimeout: (fn) => (timer = fn),
       clearTimeout: () => {
         timer = null;
@@ -199,7 +222,12 @@ test("off by default, responds to live settings, ignores unrelated updates and b
   );
   handlers.open({ active: true }, source);
   await timer();
-  assert.equal(searches, 0);
+  assert.equal(searches, 1);
+  prefs.enabled = false;
+  handlers.settings({}, "local");
+  handlers.open({ active: true }, source);
+  await timer();
+  assert.equal(searches, 1);
   prefs.enabled = true;
   handlers.settings({}, "local");
   handlers.open({ active: false }, source);
@@ -207,7 +235,7 @@ test("off by default, responds to live settings, ignores unrelated updates and b
   assert.equal(timer, null);
   handlers.open({ active: true }, source);
   await timer();
-  assert.equal(searches, 1);
+  assert.equal(searches, 2);
   assert.equal(await handlers.request("displayedFolder"), source.folder);
   handlers.change(source, { read: true });
   handlers.activate();

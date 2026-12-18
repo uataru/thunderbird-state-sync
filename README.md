@@ -18,7 +18,7 @@ Copies must have the same Message-ID, sender display string and subject. Replies
 2. Select the blue checkmark on the toolbar or open the extension preferences.
 3. Use **Sync read status** to control sync and choose a scope for each account.
 
-Sync is off by default. Turn it on and choose which accounts to link.
+Sync is on by default across all IMAP accounts, including new ones. Upgrades preserve saved settings and account scopes.
 
 | Scope | Behavior |
 | --- | --- |
@@ -41,7 +41,7 @@ Use Node.js 24 and Python 3. No additional packages are required.
 
 ```sh
 node tests/sync.test.cjs
-python3 build.py v0.1.0
+python3 build.py v0.2.0
 ```
 
 The version in `src/manifest.json` follows [Semantic Versioning](https://semver.org/). During initial development, increment PATCH for compatible fixes and MINOR for features or breaking changes. Reset PATCH to zero when incrementing MINOR. Record any settings migration in the changelog.

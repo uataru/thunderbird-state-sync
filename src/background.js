@@ -10,7 +10,7 @@ let settings;
 function reloadSettings() {
   revision++;
   clearTimeout(timer);
-  settings = browser.storage.local.get({ enabled: false, modes: {} });
+  settings = loadSettings(browser);
 }
 browser.storage.onChanged.addListener((changes, area) => {
   if (area === "local") reloadSettings();
