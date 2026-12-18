@@ -2,7 +2,7 @@
 
 Keep matching copies of a message in sync across Thunderbird folders and accounts.
 
-**[Download the latest XPI](https://github.com/uataru/thunderbird-state-sync/releases/latest)** | [Changelog](CHANGELOG.md) | [Development](CONTRIBUTING.md)
+**[Download the latest XPI](https://github.com/uataru/thunderbird-state-sync/releases/latest)** | [Changelog](CHANGELOG.md) | [Development](CONTRIBUTING.md) | [Releases](CONTRIBUTING.md#release-process)
 
 Requires Thunderbird 162 or later.
 

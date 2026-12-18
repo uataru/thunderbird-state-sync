@@ -1,18 +1,22 @@
 # Developing State Sync
 
-Use Node.js 24, Python 3 and Bash. No additional packages are required.
+Use Node.js 24, Python 3 and Bash. The check script can also load Node.js
+and Python from Nix when either is missing. Release checks use Git, jq,
+Cocogitto 7 and just.
 Keep documentation, code comments, UI strings and release notes in English.
 Use synthetic messages and accounts in tests.
 
 ## Local checks
 
 ```sh
-./check.sh
+just check
 ```
 
-This runs the sync, event and packaging tests and builds an unsigned XPI
-and its update manifest in `dist/`. The same checks run on GitHub and before
-publication. You can also run individual steps.
+This runs `./check.sh` for the sync, event and packaging tests and builds an
+unsigned XPI and its update manifest in `dist/`. It also tests version selection,
+cancellation and recovery against a temporary local Git remote.
+GitHub Actions runs `./check.sh` on pushes to main and pull requests.
+You can also run individual steps.
 
 ```sh
 node --test --test-isolation=none tests/*.test.cjs
@@ -39,17 +43,59 @@ set to **Off** stay unchanged.
 
 ## Release process
 
-1. Set the version in `src/manifest.json` and add a matching `## vX.Y.Z`
-   section to [CHANGELOG.md](CHANGELOG.md). Document any settings migration.
-2. Run `./check.sh vX.Y.Z` with that tag. Review the XPI and `dist/updates.json`.
-3. Commit and push to `main`. From a clean checkout, run
-   `./release.sh vX.Y.Z` with an authenticated GitHub CLI and write access.
-   The script checks the remote commit and publishes both files with the
-   changelog entry as release notes.
+Use English [Conventional Commits](https://www.conventionalcommits.org/).
+Run `koji` at the repository root for the commit menu. The largest change
+since the last release determines the next [semantic version](https://semver.org/).
+Merge commits are ignored.
 
-Follow [Semantic Versioning](https://semver.org/). During initial development,
-increment PATCH for compatible fixes and MINOR for features or breaking
-changes. Reset PATCH to zero when incrementing MINOR.
+| Change | Example | From v1.2.3 |
+| --- | --- | --- |
+| Breaking change | `refactor(storage)!: replace account keys` | v2.0.0 |
+| Feature or dependency update | `feat: add account scopes`, `update: refresh dependencies` | v1.3.0 |
+| Fix, performance improvement or revert | `fix: preserve unread status` | v1.2.4 |
+| Maintenance only | `docs: explain account scopes` | Wait |
+
+Mark breaking changes with `!` or a `BREAKING CHANGE:` footer. Add migration
+instructions or highlights under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md)
+and commit them. The script updates the manifest version at release time.
+
+### Moving to 1.0
+
+State Sync started at v0.1.0. The same bump rules apply during development.
+From v0.3.0, a fix proposes v0.3.1, a feature proposes v0.4.0 and a breaking
+change proposes v1.0.0. Check multi-device sync and settings migration before
+committing to a stable interface.
+
+To declare the first stable version without a breaking change, preview it with
+`just release --stable --dry-run` and publish with `just release --stable`.
+Only v0 releases can use this option. Both paths require confirmation to
+publish. In 1.x, preserve existing preferences and sync behavior in compatible
+releases and document migrations for breaking changes.
+
+### Preview and publish
+
+Use a clean checkout of `main` with full history and tags. Review all commits
+that will be pushed. The preview reads local history only.
+
+```sh
+git log --oneline origin/main..HEAD
+just release --dry-run
+just release
+```
+
+Press Enter to cancel. Confirm with `y` to check the remote, fetch tags and
+test a temporary copy of the proposed release. The script then commits the
+manifest and dated changelog, creates an annotated tag and pushes main and
+the tag atomically. An authenticated GitHub CLI publishes the XPI and
+`updates.json` with its SHA-256 digest. Ordinary pushes never publish releases.
+The equivalent shell command is `./release.sh`.
+
+### Retry an interrupted release
+
+Check `git status`, `git log -1`, `git tag --points-at HEAD` and GitHub Releases.
+If the annotated tag points to HEAD but publication failed, resolve the error
+and run `just release --retry`. Check for a partial draft on GitHub first.
+The retry rebuilds the artifacts and reuses the original commit and tag.
 
 Forks should change the extension ID, repository URLs and release destination
 before publishing.
