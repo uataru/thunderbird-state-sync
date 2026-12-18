@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "State Sync",
   "description": "Keep matching messages in sync across IMAP accounts. Opening a message marks all copies read. Otherwise, unread takes priority.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "browser_specific_settings": {
     "gecko": {
       "id": "state-sync@uataru.local",

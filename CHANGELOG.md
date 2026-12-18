@@ -2,9 +2,16 @@
 
 ## Unreleased
 
+## v0.3.0 - 2026-12-18
+
 ### Upgrade notes
 
 Startup and settings changes now check older messages. If any matching copy is unread, all copies become unread. Incoming mail and read status changes trigger a check of the affected messages. Opening a message still marks matching copies as read once the displayed message is read. Saved settings are preserved.
+
+#### Features
+- prefer unread for mixed copies and prioritize opening a message - ([3ad92a2](https://github.com/uataru/thunderbird-state-sync/commit/3ad92a2bfc4a69109d49bafce42411cfbed35782)) - uataru
+
+[Full diff](https://github.com/uataru/thunderbird-state-sync/compare/v0.2.0...v0.3.0)
 
 ## v0.2.0 - 2026-12-18
 
