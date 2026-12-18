@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "State Sync",
-  "description": "Mark matching copies of a message as read across selected folders and accounts. Sync is on by default for all IMAP accounts.",
+  "description": "Keep matching messages in sync across IMAP accounts. Opening a message marks all copies read. Otherwise, unread takes priority.",
   "version": "0.2.0",
   "browser_specific_settings": {
     "gecko": {

@@ -1,6 +1,6 @@
 # State Sync
 
-Mark matching copies as read across Thunderbird folders and accounts. Requires Thunderbird 162 or later.
+Keep read and unread status in sync across Thunderbird folders and accounts. Requires Thunderbird 162 or later.
 
 [Download the latest XPI](https://github.com/uataru/thunderbird-state-sync/releases/latest) | [Changelog](CHANGELOG.md)
 
@@ -8,7 +8,9 @@ Mark matching copies as read across Thunderbird folders and accounts. Requires T
 
 Open a message in Thunderbird. Once Thunderbird marks it as read, State Sync marks all matching copies as read. This also works when you reopen an already read message. Thunderbird controls automatic marking and the delay before a message becomes read.
 
-Marking one copy as unread leaves the others unchanged. Opening another read copy can mark the unread copy as read again. A copy that arrives later may stay unread until you reopen the message.
+**Unread takes priority in the background.** At startup and after settings changes, State Sync checks existing mail in the selected accounts. If any matching copy is unread, all copies become unread. Incoming mail and read status changes trigger a check of the affected messages.
+
+For example, if you read just one copy on your phone while another stays unread, the first can become unread again when Thunderbird receives the change. Open either copy in Thunderbird to mark both as read.
 
 Copies must have the same Message-ID, sender display string and subject. Replies with different IDs stay separate. Messages that share all three fields can match even when their bodies differ.
 
@@ -16,7 +18,7 @@ Copies must have the same Message-ID, sender display string and subject. Replies
 
 1. Download the XPI. In Thunderbird, open **Add-ons and Themes**, select the gear icon and choose **Install Add-on From File**. Skip this step if an administrator has installed State Sync.
 2. Select the blue checkmark on the toolbar or open the extension preferences.
-3. Use **Sync read status** to control sync and choose a scope for each account.
+3. Use **Sync read and unread status** to control sync and choose a scope for each account.
 
 Sync is on by default across all IMAP accounts, including new ones. Upgrades preserve saved settings and account scopes.
 
@@ -31,7 +33,7 @@ There is one shared group. To link just two accounts, select **Group** for both 
 ## Limits and privacy
 
 - State Sync checks local message headers in inboxes, archives and ordinary folders. It skips virtual folders, junk, sent mail, drafts and trash. In a unified inbox it uses the original message folder.
-- The search skips folders reporting zero unread messages. Messages that Thunderbird has yet to download or changes from offline devices may be missing. Changes on different devices can arrive out of order.
+- The initial check may take time in large mailboxes. Messages that Thunderbird has yet to download or changes from offline devices may be missing. Changes on different devices can arrive out of order.
 - The toolbar popup compares the current folder's reported unread count with a local count. It cannot force an IMAP refresh, repair an index or change a badge directly.
 - The extension reads account details and message headers, changes only the read flag and stores preferences locally. Thunderbird syncs IMAP flags with the server. State Sync does not retrieve message bodies or send mail data to external services.
 
@@ -41,7 +43,7 @@ Use Node.js 24 and Python 3. No additional packages are required.
 
 ```sh
 node tests/sync.test.cjs
-python3 build.py v0.2.0
+python3 build.py v0.3.0
 ```
 
 The version in `src/manifest.json` follows [Semantic Versioning](https://semver.org/). During initial development, increment PATCH for compatible fixes and MINOR for features or breaking changes. Reset PATCH to zero when incrementing MINOR. Record any settings migration in the changelog.

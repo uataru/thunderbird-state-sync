@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {
   syncCopies,
+  reconcileUnread,
   loadSettings,
   modeFor,
   accountKey,
@@ -35,7 +36,7 @@ const source = {
 };
 function fixture() {
   const headers = [
-    source,
+    { ...source },
     ...[
       "archives",
       "important",
@@ -65,21 +66,24 @@ function fixture() {
     },
     messages: {
       get: async (id) => headers.find((m) => m.id === id),
-      query: async ({ folderId, unread }) => {
-        assert.equal(unread, true);
+      query: async ({ folderId, unread, headerMessageId }) => {
         const found = headers.filter(
-          (m) => !m.read && [folderId].flat().includes(m.folder.id),
+          (m) =>
+            (!headerMessageId || m.headerMessageId === headerMessageId) &&
+            !m.read === unread &&
+            [folderId].flat().includes(m.folder.id),
         );
         return {
           messages: found.slice(0, 1),
           id: found.length > 1 ? found.slice(1) : null,
         };
       },
+      abortList: async () => {},
       continueList: async (rest) => ({ messages: rest, id: null }),
       update: async (id, patch) => {
-        assert.deepEqual(patch, { read: true });
-        writes.push(id);
-        headers.find((m) => m.id === id).read = true;
+        assert.equal(typeof patch.read, "boolean");
+        writes.push(patch.read ? id : -id);
+        headers.find((m) => m.id === id).read = patch.read;
       },
     },
   };
@@ -179,69 +183,6 @@ test("existing opt-outs and account scopes override defaults", async () => {
   assert.deepEqual(await loadSettings(api), { enabled: true, modes: group });
 });
 
-test("on by default, responds to live settings, ignores unrelated updates and background tabs", async () => {
-  let prefs = {},
-    timer,
-    searches = 0;
-  const handlers = {};
-  const register = (key) => ({
-    addListener: (fn) => {
-      handlers[key] = fn;
-    },
-  });
-  const browser = {
-    storage: {
-      local: { get: async (defaults) => ({ ...defaults, ...prefs }) },
-      onChanged: register("settings"),
-    },
-    runtime: { onMessage: register("request") },
-    tabs: { onActivated: register("activate") },
-    messageDisplay: {
-      getDisplayedMessages: async () => [
-        { ...source, id: 42, folder: folder("outlook", "inbox") },
-        source,
-      ],
-      onMessageDisplayed: register("open"),
-    },
-    messages: { onUpdated: register("change") },
-  };
-  vm.runInNewContext(
-    fs.readFileSync(path.join(__dirname, "../src/background.js"), "utf8"),
-    {
-      browser,
-      loadSettings,
-      setTimeout: (fn) => (timer = fn),
-      clearTimeout: () => {
-        timer = null;
-      },
-      syncCopies: async (_, msg) => {
-        assert.equal(msg.id, source.id);
-        searches++;
-      },
-    },
-  );
-  handlers.open({ active: true }, source);
-  await timer();
-  assert.equal(searches, 1);
-  prefs.enabled = false;
-  handlers.settings({}, "local");
-  handlers.open({ active: true }, source);
-  await timer();
-  assert.equal(searches, 1);
-  prefs.enabled = true;
-  handlers.settings({}, "local");
-  handlers.open({ active: false }, source);
-  handlers.change({ id: 42 }, { read: true });
-  assert.equal(timer, null);
-  handlers.open({ active: true }, source);
-  await timer();
-  assert.equal(searches, 2);
-  assert.equal(await handlers.request("displayedFolder"), source.folder);
-  handlers.change(source, { read: true });
-  handlers.activate();
-  assert.equal(timer, null);
-});
-
 test("linked copies sync in either direction and opt-out blocks both directions", async () => {
   const { api, headers, writes } = fixture();
   const out = { ...headers[3], read: true };
@@ -259,4 +200,210 @@ test("do not update a copy if the source became unread during the search", async
   headers[0] = { ...source, read: false };
   await syncCopies(api, source, group, never);
   assert.deepEqual(writes, []);
+});
+
+test("one unread copy wins on startup, including across IMAP accounts", async () => {
+  const { api, headers, writes } = fixture();
+  for (const msg of headers) msg.read = msg.id !== 4;
+  await reconcileUnread(api, group, null, never, never);
+  assert.deepEqual(writes, [-1, -2, -3]);
+  await reconcileUnread(api, group, null, never, never);
+  assert.deepEqual(writes, [-1, -2, -3]);
+});
+
+test("unread in another scope, special folder or unrelated mail cannot win", async () => {
+  for (const patch of [
+    { author: "Another" },
+    { subject: "Another" },
+    { headerMessageId: "other@example.invalid" },
+    { junk: true },
+    { external: true },
+    { folder: folder("school", "trash") },
+    { folder: { ...source.folder, isVirtual: true } },
+  ]) {
+    const { api, headers, writes } = fixture();
+    headers[2].read = true;
+    Object.assign(headers[1], patch);
+    await reconcileUnread(
+      api,
+      { ...own, [accountKey(accounts[1])]: "off" },
+      null,
+      never,
+      never,
+    );
+    assert.deepEqual(writes, []);
+  }
+});
+
+test("only affected mail is checked for background changes", async () => {
+  const { api, headers, writes } = fixture();
+  headers[2].subject = headers[3].subject = "Unrelated";
+  headers[2].read = true;
+  await reconcileUnread(api, group, [headers[3]], never, never);
+  assert.deepEqual(writes, [-3]);
+  await reconcileUnread(api, group, [headers[0]], never, never);
+  assert.deepEqual(writes, [-3, -1]);
+});
+
+test("recheck the unread witness, cancellation and open priority before writing", async () => {
+  for (const action of ["read", "cancel", "open", "move"]) {
+    const { api, headers, writes } = fixture();
+    const get = api.messages.get;
+    let checked = false;
+    api.messages.get = async (id) => {
+      checked = true;
+      if (action === "read") headers[2].read = true;
+      if (action === "move") headers[2].folder = folder("personal", "inbox");
+      return get(id);
+    };
+    await reconcileUnread(
+      api,
+      own,
+      null,
+      () => checked && action === "cancel",
+      () => checked && action === "open",
+    );
+    assert.deepEqual(writes, []);
+  }
+});
+
+function background() {
+  const { api, headers, writes } = fixture();
+  const handlers = {};
+  const register = (key) => ({
+    addListener(fn) {
+      handlers[key] = fn;
+    },
+  });
+  let prefs = { modes: group };
+  const timers = new Map();
+  const browser = Object.assign(api, {
+    storage: {
+      local: { get: async (defaults) => ({ ...defaults, ...prefs }) },
+      onChanged: register("settings"),
+    },
+    runtime: { onMessage: register("request") },
+    tabs: { onActivated: register("activate") },
+    messageDisplay: {
+      getDisplayedMessages: async () => [headers[3], headers[0]],
+      onMessageDisplayed: register("open"),
+    },
+  });
+  const update = api.messages.update;
+  api.messages.onUpdated = register("change");
+  api.messages.onNewMailReceived = register("mail");
+  api.messages.update = async (id, patch) => {
+    await update(id, patch);
+    handlers.change(headers[id - 1], patch);
+  };
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../src/background.js"), "utf8"),
+    {
+      browser,
+      ...require("../src/core"),
+      setTimeout(fn, delay) {
+        timers.set(fn, delay);
+        return fn;
+      },
+      clearTimeout(fn) {
+        timers.delete(fn);
+      },
+      console: { warn: (message) => assert.fail(message) },
+    },
+  );
+  async function flush() {
+    for (let i = 0; timers.size; i++) {
+      assert.ok(i < 10, "background checks did not settle");
+      const [fn] = [...timers].sort((a, b) => a[1] - b[1])[0];
+      timers.delete(fn);
+      await fn();
+    }
+  }
+  function change(index, read) {
+    headers[index].read = read;
+    handlers.change(headers[index], { read });
+  }
+  function enable(enabled) {
+    prefs.enabled = enabled;
+    handlers.settings({}, "local");
+  }
+  return { headers, writes, flush, mark: change, enable, ...handlers };
+}
+
+test("open beats startup and own echoes, later remote unread wins, reopen reads all", async () => {
+  const b = background();
+  b.open({ active: true }, b.headers[0]);
+  await b.flush();
+  assert.deepEqual(b.writes, [2, 3, 4]);
+  assert.equal(await b.request("displayedFolder"), source.folder);
+  b.mark(3, false);
+  await b.flush();
+  assert.deepEqual(b.writes, [2, 3, 4, -1, -2, -3]);
+  b.mark(0, true);
+  b.open({ active: true }, b.headers[0]);
+  await b.flush();
+  assert.deepEqual(b.writes.slice(6), [2, 3, 4]);
+});
+
+test("delayed automatic read, manual unread and late new mail", async () => {
+  const b = background();
+  b.headers[0].read = false;
+  b.open({ active: true }, b.headers[0]);
+  await b.flush();
+  b.mark(0, true);
+  await b.flush();
+  assert.deepEqual(b.writes, [2, 3, 4]);
+  b.mark(0, false);
+  await b.flush();
+  assert.deepEqual(b.writes.slice(3), [-2, -3, -4]);
+  for (const msg of b.headers) msg.read = true;
+  b.headers[3].read = false;
+  await b.mail(b.headers[3].folder, { messages: [], id: [b.headers[3]] });
+  await b.flush();
+  assert.deepEqual(b.writes.slice(6), [-1, -2, -3]);
+});
+
+test("opt-out, inactive tabs, unrelated updates, tab switch and live settings", async () => {
+  const b = background();
+  b.enable(false);
+  b.open({ active: true }, b.headers[0]);
+  await b.flush();
+  assert.deepEqual(b.writes, []);
+  b.enable(true);
+  await b.flush();
+  assert.deepEqual(b.writes, [-1]);
+  b.headers[0].read = true;
+  b.open({ active: false }, b.headers[0]);
+  b.change({ id: 42 }, { flagged: true });
+  b.open({ active: true }, b.headers[0]);
+  b.activate();
+  await b.flush();
+  assert.deepEqual(b.writes, [-1]);
+});
+
+test("remote read while another copy stays unread is not an open", async () => {
+  const b = background();
+  await b.flush();
+  b.mark(3, true);
+  await b.flush();
+  assert.deepEqual(b.writes, [-1, -4]);
+});
+
+test("marking unread during the open delay cancels read priority", async () => {
+  const b = background();
+  b.headers[1].read = true;
+  b.open({ active: true }, b.headers[0]);
+  b.mark(0, false);
+  await b.flush();
+  assert.deepEqual(b.writes, [-2]);
+});
+
+test("a startup scan handles different message IDs independently", async () => {
+  const { api, headers, writes } = fixture();
+  for (const msg of headers.slice(2, 4))
+    msg.headerMessageId = "second@example.invalid";
+  headers[2].read = true;
+  headers[4].read = true;
+  await reconcileUnread(api, group, null, never, never);
+  assert.deepEqual(writes, [-1, -3]);
 });

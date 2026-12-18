@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Upgrade notes
+
+Startup and settings changes now check older messages. If any matching copy is unread, all copies become unread. Incoming mail and read status changes trigger a check of the affected messages. Opening a message still marks matching copies as read once the displayed message is read. Saved settings are preserved.
+
 ## v0.2.0 - 2026-12-18
 
 ### Upgrade notes
