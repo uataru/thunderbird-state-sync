@@ -148,7 +148,7 @@ publish() (
     git tag -a "$tag" --cleanup=whitespace -m "$notes"
   fi
   git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
-  gh release create "$tag" --repo "$repo" --verify-tag --title "State Sync $tag" \
+  gh release create "$tag" --repo "$repo" --verify-tag --title "$tag" \
     --notes "$notes" --latest "$work/dist/$xpi" "$work/dist/updates.json"
 )
 

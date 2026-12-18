@@ -28,7 +28,7 @@ gh() {
   "release create")
     [[ -z "${FAIL_PUBLISH:-}" ]] || return 1
     [[ "$4 $5 $6" == "--repo uataru/thunderbird-state-sync --verify-tag" ]] || return 1
-    [[ "$7 $8 $9" == "--title State Sync $3 --notes" ]] || return 1
+    [[ "$7" == --title && "$8" == "$3" && "$9" == --notes ]] || return 1
     [[ "${10}" == "$(git tag -l "$3" --format='%(contents)')" ]] || return 1
     [[ "${11}" == --latest ]] || return 1
     cmp "${12}" "dist/thunderbird-state-sync-${3#v}.xpi" || return 1
